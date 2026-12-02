@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-
+from datetime import date
 
 class Bank:
     def __init__(self, name):
@@ -60,7 +60,7 @@ class Account(ABC):
 
     @abstractmethod
     def withdraw(self, amount):
-        pass
+        pass 
 
     def transfer(self, target, amount):
         self.withdraw(amount)
@@ -103,10 +103,16 @@ class SavingsAccount(Account):
         if not -0.02 <= interest_rate <= 0.02:
             raise ValueError("Zinssatz nicht im erwarteten Bereich")
         self._interest_rate = interest_rate
+        self._last_interest_date = None
     
     def apply_monthly_interest(self):
+        today = date.today()
         monthly_interest = self._balance * self._interest_rate
+        if self._last_interest_date is not None and (self._last_interest_date.month, self._last_interest_date.year) == (today.month, today.year):
+            raise ValueError("Diessen Monat wurden schon Zinsen gebucht")
         self._balance += monthly_interest
+        self._last_interest_date = today
+
     
     def deposit(self, amount):
         self._validate_amount(amount)
@@ -117,7 +123,9 @@ class SavingsAccount(Account):
         if self._balance < amount:
             raise ValueError("Konto ist nicht ausreichend gedeckt")
         self._balance -= amount
-    
+
+
+
 # ---------- Tests ----------
 meine_bank = Bank("Sparkasse")
 julia = Person("Julia", "Hamburg")
@@ -150,7 +158,11 @@ print(spar.balance)             # erwartet: 1202.0
 julia.remove_account(giro)
 print(len(julia.accounts))      # erwartet: 1
 
-# ---------- Fehlertests: immer nur EINEN einkommentieren ----------
+test = SavingsAccount("DE010", meine_bank)
+test.deposit(100)
+test.apply_monthly_interest()
+print(test.balance)
+# test.apply_monthly_interest()
 
 # julia.add_account(spar)                  # doppeltes Konto
 # julia.remove_account(giro)               # Konto nicht vorhanden
@@ -158,4 +170,5 @@ print(len(julia.accounts))      # erwartet: 1
 # giro.deposit(0)                          # Betrag 0
 # Account("DE999", meine_bank)             # abstrakte Klasse
 # SavingsAccount("DE004", meine_bank, 2)   # Zins-Tippfehler
-Person("Max", "")                        # leere Adresse
+# Person("Max", "")                        # leere Adresse
+
